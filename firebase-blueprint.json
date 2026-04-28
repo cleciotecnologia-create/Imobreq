@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "tenant": {
+      "title": "Tenant",
+      "description": "Uma empresa ou escritório que utiliza o ERP.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "address": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "blocked", "trial"] },
+        "plan": { "type": "string", "enum": ["basic", "pro", "enterprise"] },
+        "trialEndsAt": { "type": "string", "format": "date-time" },
+        "paymentDueAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "cnpj", "status", "plan"]
+    },
+    "service": {
+      "title": "Service",
+      "description": "Registro de serviço rápido ou ordem de serviço.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "value": { "type": "number" },
+        "status": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "clientId", "title", "status"]
+    },
+    "userProfile": {
+      "title": "User Profile",
+      "description": "Perfil estendido do usuário no tenant.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "staff", "viewer"] },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["tenantId", "role", "email"]
+    },
+    "client": {
+      "title": "Client",
+      "description": "Cliente (Pessoa Física ou Jurídica).",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "document": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "name", "document"]
+    },
+    "propertyProcess": {
+      "title": "Property Process",
+      "description": "Processo de regularização imobiliária.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "condominiumId": { "type": "string" },
+        "type": { "type": "string", "enum": ["usucapiao", "desmembramento", "retificacao", "averbacao", "unificacao", "prefeitura"] },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "description": { "type": "string" },
+        "propertyDetails": { "type": "string" },
+        "currentStep": { "type": "integer" },
+        "timeline": { "type": "array", "items": { "type": "object" } },
+        "protocols": { "type": "array", "items": { "type": "object" } },
+        "estimatedDueDate": { "type": "string", "format": "date-time" },
+        "budgetHonorarios": { "type": "number" },
+        "budgetTaxas": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "clientId", "type", "title", "status"]
+    },
+    "lead": {
+      "title": "Lead",
+      "description": "Potencial cliente ou consulta inicial.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "source": { "type": "string" },
+        "interest": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "proposal_sent", "converted", "lost"] },
+        "aiSuggestion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "name", "status"]
+    },
+    "proposal": {
+      "title": "Proposal",
+      "description": "Orçamento/Proposta enviada ao lead.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "relatedId": { "type": "string" },
+        "relatedType": { "type": "string", "enum": ["lead", "process"] },
+        "content": { "type": "string" },
+        "value": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "sent", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "relatedId", "status"]
+    },
+    "document": {
+      "title": "Document",
+      "description": "Documento anexado a um processo.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "processId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "url": { "type": "string" },
+        "status": { "type": "string" },
+        "aiAnalysis": { "type": "string" },
+        "signatureStatus": { "type": "string", "enum": ["none", "pending", "signed"] },
+        "signatureRequestedAt": { "type": "string", "format": "date-time" },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "processId", "name", "url"]
+    },
+    "financialRecord": {
+      "title": "Financial Record",
+      "description": "Controle financeiro de honorários e custas.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "processId": { "type": "string" },
+        "type": { "type": "string", "enum": ["fee", "tax", "cost"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "paid", "overdue"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "processId", "type", "amount", "status"]
+    },
+    "condominium": {
+      "title": "Condominium",
+      "description": "Condomínio ou Edifício regularizado pelo tenant.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "address": { "type": "string" },
+        "units": { "type": "integer" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "name"]
+    },
+    "formTemplate": {
+      "title": "Form Template",
+      "description": "Modelos de formulários, checklists e minutas.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["Checklist", "Formulário", "Minuta", "Outros"] },
+        "fileUrl": { "type": "string" },
+        "fileName": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "title", "category"]
+    }
+  },
+  "firestore": {
+    "tenants": { "schema": "tenant", "description": "Escritórios registrados." },
+    "users": { "schema": "userProfile", "description": "Perfis de usuários vinculados a tenants." },
+    "clients": { "schema": "client", "description": "Lista de clientes por tenant." },
+    "condominiums": { "schema": "condominium", "description": "Lista de condomínios por tenant." },
+    "services": { "schema": "service", "description": "Ordens de serviço e atendimentos rápidos." },
+    "processes": { "schema": "propertyProcess", "description": "Processos imobiliários." },
+    "documents": { "schema": "document", "description": "Repositório de metadados de documentos." },
+    "finances": { "schema": "financialRecord", "description": "Registros financeiros." },
+    "leads": { "schema": "lead", "description": "Funil de vendas e CRM inicial." },
+    "proposals": { "schema": "proposal", "description": "Propostas e orçamentos comerciais." },
+    "formTemplates": { "schema": "formTemplate", "description": "Modelos de formulários e checklists do tenant." }
+  }
+}

@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSameTenant(tenantId) {
+      return isSignedIn() && getUserData().tenantId == tenantId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (getUserData().role == 'admin' || isSuperAdmin());
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'cleciotecnologia@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    function isClient(clientId) {
+      return isSignedIn() && getUserData().role == 'client' && getUserData().clientId == clientId;
+    }
+
+    function isClientOfProcess(processId) {
+      return isSignedIn() && getUserData().role == 'client' && get(/databases/$(database)/documents/processes/$(processId)).data.clientId == getUserData().clientId;
+    }
+
+    // Roles for Tenants
+    match /tenants/{tenantId} {
+      allow read: if isSameTenant(tenantId) || isSuperAdmin();
+      allow create: if isSignedIn();
+      allow update: if (isSameTenant(tenantId) && (getUserData().role == 'admin' || isSuperAdmin())) || isSuperAdmin();
+    }
+
+    // Roles for Users/Profiles
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSameTenant(resource.data.tenantId) || isSuperAdmin());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+    }
+
+    match /profiles/{profileId} {
+      allow read: if isSignedIn() && (request.auth.uid == profileId || isSameTenant(resource.data.tenantId) || isSuperAdmin());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == profileId || isSuperAdmin());
+    }
+
+    // Generic rule for tenant-based collections
+    match /clients/{clientId} {
+      allow read: if isSuperAdmin() || isClient(clientId) || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /leads/{leadId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+    
+    match /processes/{processId} {
+      allow read: if isSuperAdmin() || isClientOfProcess(processId) || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /services/{serviceId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /condominiums/{condoId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /formTemplates/{templateId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /documents/{docId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && (isClientOfProcess(resource.data.processId) || isSameTenant(resource.data.tenantId)));
+      allow write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /finances/{finId} {
+      allow read, write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && isSameTenant(resource.data.tenantId));
+      allow write: if isSignedIn(); // Allow writing logs
+    }
+
+    match /tenant_settings/{settingId} {
+      allow read, write: if isSuperAdmin() || (isSignedIn() && isSameTenant(request.resource.data.tenantId || resource.data.tenantId));
+    }
+  }
+}
